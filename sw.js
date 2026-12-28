@@ -1,4 +1,4 @@
-const C = 'dispensa-v25';
+const C = 'dispensa-v26';
 const SHELL = ['./', 'index.html', 'app.js', 'sync.js', 'firebase-config.js', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

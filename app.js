@@ -288,7 +288,7 @@ function ensureProduct({ name, barcode, category, unit }) {
 }
 
 /* ---------- interfaccia ---------- */
-const ui = { cat: '', ccat: '', sort: 'exp', csort: 'name', rimg: '', rstat: '', tab: 'home', pantry: 'all', q: '', cq: '', mq: '', addMode: 'scan', rtext: '' };
+const ui = { fopen: false, cfopen: false, cat: '', ccat: '', sort: 'exp', csort: 'name', rimg: '', rstat: '', tab: 'home', pantry: 'all', q: '', cq: '', mq: '', addMode: 'scan', rtext: '' };
 let dirtyView = false; // modifiche arrivate dal server mentre l'utente stava scrivendo
 const TITLES = { home: '🏺 La mia dispensa', inv: '🥫 Dispense', add: '➕ Aggiungi', exp: '⏰ Scadenze', cat: '📦 Catalogo', shop: '🛒 Lista spesa' };
 
@@ -359,10 +359,10 @@ const views = {
   },
   /* --- Inventario --- */
   inv() {
-    const chips = [['all', 'Tutte', db.items.length]].concat(db.pantries.map(p => [p.id, p.name, db.items.filter(i => i.pantryId === p.id).length, p]));
-    return `${gameStrip()}<div class="chips">${chips.map(([id, n, c, p]) => `<button class="chip ${ui.pantry === id ? 'on' : ''}" ${p ? pStyle(p) : ''} data-act="pantry" data-id="${id}">${id === 'all' ? '🏠' : pantryLook(p).e} ${esc(n)} · ${c}</button>`).join('')}</div>
+    const opts = [['all', '🏠 Tutte le dispense · ' + db.items.length]].concat(db.pantries.map(p => [p.id, pantryLook(p).e + ' ' + p.name + ' · ' + db.items.filter(i => i.pantryId === p.id).length]));
+    return `${gameStrip()}<div class="topbar"><select id="psel" aria-label="Dispensa">${opts.map(([id, l]) => `<option value="${esc(id)}" ${ui.pantry === id ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${filtBtn('inv')}</div>
       ${srchRow('q', 'Cerca: nome, codice, data…', ui.q)}
-      ${catChips('inv')}${sortSel('sort', ui.sort, [['exp', 'Scadenza più vicina'], ['name', 'Nome A–Z'], ['recent', 'Aggiunti di recente']])}
+      ${filtPanel('inv')}
       <div id="list" style="margin-top:10px">${invList()}</div>`;
   },
   /* --- Aggiungi --- */
@@ -426,7 +426,7 @@ const views = {
     return `<button class="btn primary wide" style="margin-top:0" data-act="newProduct">Nuovo prodotto</button>
       <div class="row-btns"><button class="btn" data-act="importList">⬆️ Importa lista</button><button class="btn" data-act="cats">🎨 Categorie</button></div>
       <div style="margin-top:10px">${srchRow('cq', 'Cerca: nome, produttore, codice…', ui.cq)}</div>
-      ${catChips('cat')}${sortSel('csort', ui.csort, [['name', 'Nome A–Z'], ['recent', 'Aggiunti di recente'], ['cat', 'Per categoria']])}
+      <div style="margin-top:8px">${filtBtn('cat')}</div>${filtPanel('cat')}
       <div id="clist" style="margin-top:10px">${catList()}</div>`;
   },
   /* --- Lista spesa --- */
@@ -498,6 +498,16 @@ function catChips(w) {
   if (cnt.has('_none')) list.push(['_none', 'Senza categoria', { e: '🏷️', h: 200 }, cnt.get('_none')]);
   if (list.length < 2) return '';
   return `<div class="chips nw">${list.map(([id, n, l, c]) => `<button type="button" class="chip ${cur === id ? 'on' : ''}" style="--h:${l.h}" data-act="catf" data-w="${w}" data-id="${id}">${emoHtml(l.e)} ${esc(n)} · ${c}</button>`).join('')}</div>`;
+}
+const filtN = w => w === 'inv' ? (ui.cat ? 1 : 0) + (ui.sort !== 'exp' ? 1 : 0) : (ui.ccat ? 1 : 0) + (ui.csort !== 'name' ? 1 : 0);
+function filtBtn(w) {
+  const n = filtN(w), open = w === 'inv' ? ui.fopen : ui.cfopen;
+  return `<button type="button" class="btn filt ${open || n ? 'on' : ''}" data-act="ftoggle" data-w="${w}">🎚️ Filtri${n ? ' · ' + n : ''} ${open ? '▴' : '▾'}</button>`;
+}
+function filtPanel(w) {
+  if (!(w === 'inv' ? ui.fopen : ui.cfopen)) return '';
+  const srt = w === 'inv' ? sortSel('sort', ui.sort, [['exp', 'Scadenza più vicina'], ['name', 'Nome A–Z'], ['recent', 'Aggiunti di recente']]) : sortSel('csort', ui.csort, [['name', 'Nome A–Z'], ['recent', 'Aggiunti di recente'], ['cat', 'Per categoria']]);
+  return `<div class="fpanel"><b>Categoria</b>${catChips(w) || '<p class="muted" style="margin:6px 0">Una sola categoria presente.</p>'}${srt}${filtN(w) ? `<button type="button" class="btn wide" data-act="freset" data-w="${w}">Azzera filtri</button>` : ''}</div>`;
 }
 function itemRow(i) {
   const p = prod(i.productId) || { name: '?', unit: '' };
@@ -1353,6 +1363,8 @@ const actions = {
   settings() { settingsSheet(); },
   trophy() { trophySheet(); },
   pantry(d) { ui.pantry = d.id; ui.cat = ''; render(); },
+  ftoggle(d) { const k = d.w === 'inv' ? 'fopen' : 'cfopen'; ui[k] = !ui[k]; render(); },
+  freset(d) { if (d.w === 'inv') { ui.cat = ''; ui.sort = 'exp'; } else { ui.ccat = ''; ui.csort = 'name'; } render(); },
   catf(d) { const k = d.w === 'inv' ? 'cat' : 'ccat'; ui[k] = ui[k] === d.id ? '' : d.id; render(); },
   mic(d, b) { voiceInto(d.for, b); },
   camSearch(d) { camSearch(d.for); },
@@ -1625,6 +1637,7 @@ document.addEventListener('input', e => {
   if (t.id === 'q') { ui.q = t.value; $('#list').innerHTML = invList(); }
   else if (t.id === 'cq') { ui.cq = t.value; $('#clist').innerHTML = catList(); }
   else if (t.id === 'mq') { ui.mq = t.value; $('#mres').innerHTML = manualRes(); }
+  else if (t.id === 'psel') { ui.pantry = t.value; ui.cat = ''; render(); }
   else if (t.id === 'sort') { ui.sort = t.value; $('#list').innerHTML = invList(); }
   else if (t.id === 'csort') { ui.csort = t.value; $('#clist').innerHTML = catList(); }
   else if (t.id === 'rtext') ui.rtext = t.value;
