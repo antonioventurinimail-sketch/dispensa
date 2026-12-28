@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dispensa</title>
+<meta name="theme-color" content="#1f9d6b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="hl"><button id="homebtn" class="icon hidden" data-act="goHome" aria-label="Torna alla Home">🏠</button><h1 id="title">Dispense</h1></span>
+  <span><span id="syncst" style="font-size:18px"></span><button class="icon" data-act="trophy" aria-label="Traguardi">🏆</button><button class="icon" data-act="settings" aria-label="Impostazioni">⚙️</button></span>
+</header>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-act="tab" data-t="inv"><i>🏠</i><span>Dispense</span></button>
+  <button data-act="tab" data-t="add"><i>➕</i><span>Aggiungi</span></button>
+  <button data-act="tab" data-t="exp"><i>⏰</i><span>Scadenze</span><b id="badge" class="badge hidden"></b></button>
+  <button data-act="tab" data-t="cat"><i>📦</i><span>Catalogo</span></button>
+  <button data-act="tab" data-t="shop"><i>🛒</i><span>Spesa</span></button>
+</nav>
+<div id="sheet" class="hidden">
+  <div class="backdrop" data-act="close"></div>
+  <div class="panel"><div id="sheet-body"></div></div>
+</div>
+<div id="toast" class="hidden"></div>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>
